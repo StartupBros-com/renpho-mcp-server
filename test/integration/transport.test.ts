@@ -365,43 +365,50 @@ for (const path of [LOGIN, DEVICES, CLASSIC]) {
   });
 }
 
+async function assertUncachedBodyFailure(
+  t: TestContext,
+  bodyReply: Reply,
+  message: string,
+) {
+  let attempts = 0;
+  const { service, calls } = fixture(t, {
+    [CLASSIC]: () =>
+      encrypted(
+        `[{"id":"classic","bUserId":${ID},"timeStamp":100,"weight":72}]`,
+      ),
+    [BODY]: (raw) => {
+      attempts++;
+      return bodyReply(raw);
+    },
+  });
+  for (let i = 0; i < 2; i++) {
+    await assert.rejects(() => service.getMeasurements(), safeError(message));
+  }
+  assert.equal(attempts, 2);
+  assert.equal(calls.filter(({ path }) => path === CLASSIC).length, 2);
+  return calls;
+}
+
 for (const raw of ["null", "{}", '{"list":[]}']) {
   test(`body response shape ${raw} is explicit and never cached as partial success`, async (t) => {
-    let attempts = 0;
-    const { service, calls } = fixture(t, {
-      [CLASSIC]: () =>
-        encrypted(
-          `[{"id":"classic","bUserId":${ID},"timeStamp":100,"weight":72}]`,
-        ),
-      [BODY]: () => {
-        attempts++;
-        return encrypted(raw);
-      },
-    });
-    for (let i = 0; i < 2; i++) {
-      await assert.rejects(
-        () => service.getMeasurements(),
-        safeError(
-          "Unexpected body composition measurement response (expected array)",
-        ),
-      );
-    }
-    assert.equal(attempts, 2);
-    assert.equal(calls.filter(({ path }) => path === CLASSIC).length, 2);
+    const calls = await assertUncachedBodyFailure(
+      t,
+      () => encrypted(raw),
+      "Unexpected body composition measurement response (expected array)",
+    );
     assert.equal(calls.filter(({ path }) => path === LOGIN).length, 1);
   });
 }
 
 for (const failure of ["missing data", "unsupported", "network"] as const) {
   test(`body ${failure} stays explicit, without caching partial classic history`, async (t) => {
-    let attempts = 0;
-    const { service, calls } = fixture(t, {
-      [CLASSIC]: () =>
-        encrypted(
-          `[{"id":"classic","bUserId":${ID},"timeStamp":100,"weight":72}]`,
-        ),
-      [BODY]: () => {
-        attempts++;
+    const message =
+      failure === "network"
+        ? `Network error calling ${BODY}`
+        : `API call failed for ${BODY}: ${failure === "missing data" ? "No data in response" : "code=599"}`;
+    await assertUncachedBodyFailure(
+      t,
+      () => {
         if (failure === "network") throw new Error(CANARY);
         return Response.json(
           failure === "missing data"
@@ -409,15 +416,8 @@ for (const failure of ["missing data", "unsupported", "network"] as const) {
             : { code: 599, msg: CANARY },
         );
       },
-    });
-    const message =
-      failure === "network"
-        ? `Network error calling ${BODY}`
-        : `API call failed for ${BODY}: ${failure === "missing data" ? "No data in response" : "code=599"}`;
-    for (let i = 0; i < 2; i++)
-      await assert.rejects(() => service.getMeasurements(), safeError(message));
-    assert.equal(attempts, 2);
-    assert.equal(calls.filter(({ path }) => path === CLASSIC).length, 2);
+      message,
+    );
   });
 }
 
