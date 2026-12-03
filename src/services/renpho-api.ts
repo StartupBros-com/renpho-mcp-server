@@ -1086,7 +1086,9 @@ export class RenphoApiService {
     );
     const weights = sorted
       .map((m) => m.weight)
-      .filter((w): w is number => w != null);
+      .filter(
+        (w): w is number => typeof w === "number" && Number.isFinite(w) && w > 0,
+      );
 
     if (weights.length === 0) return null;
 
@@ -1107,7 +1109,7 @@ export class RenphoApiService {
       min_weight: minWeight,
       max_weight: maxWeight,
       avg_weight: avgWeight,
-      measurement_count: measurements.length,
+      measurement_count: weights.length,
     };
   }
 
