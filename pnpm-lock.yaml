@@ -37,7 +37,7 @@ importers:
         specifier: ^8.57.1
         version: 8.57.1(supports-color@7.2.0)
       prettier:
-        specifier: ^3.10.1
+        specifier: ^3.10.2
         version: 3.10.3
       tsx:
         specifier: ^4.23.15
