@@ -21,8 +21,10 @@ jobs:
         with:
           node-version: '24.22.3'
           package-manager-cache: false
-      - name: Install pnpm
-        run: npm install --global --ignore-scripts pnpm@11.25.0
+      # Through the action, not `npm install --global`, so Renovate keeps the version current.
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 11.25.0
       - name: Install locked dependencies
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Run repository tests
