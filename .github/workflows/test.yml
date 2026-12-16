@@ -29,3 +29,7 @@ jobs:
         run: pnpm install --frozen-lockfile --ignore-scripts
       - name: Run repository tests
         run: pnpm test
+      - name: Lint
+        run: pnpm lint
+      - name: Build
+        run: pnpm build
