@@ -29,7 +29,7 @@
     "eslint": "^8.57.1",
     "globals": "^17.15.0",
     "prettier": "^3.10.2",
-    "tsx": "^4.23.15",
+    "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.76.0"
   },
