@@ -16,8 +16,10 @@ This changelog starts with 1.2.1, the first tagged source release. Earlier devel
 ### Changed
 
 - `dotenv` moves from 17.2.3 to 18.0.10, a major version. Loading credentials from a `.env` file still writes nothing to stdout, so the MCP stdio stream stays clean. ([#29](https://github.com/StartupBros-com/renpho-mcp-server/pull/29), [#38](https://github.com/StartupBros-com/renpho-mcp-server/pull/38))
+- The input schemas for `get_measurements`, `get_weight_trend` and `get_sync_diagnostics` no longer declare `"additionalProperties": false`, a side effect of the zod 4 and MCP SDK updates. The server already accepted and ignored unknown arguments in 1.2.1 and still does; wrong types are still rejected. The other schema differences are key order only.
 - `winston`'s range rises to `^3.19.0`; the locked version was already 3.19.0. ([#26](https://github.com/StartupBros-com/renpho-mcp-server/pull/26))
-- The license names StartupBros LLC as the copyright holder. ([#44](https://github.com/StartupBros-com/renpho-mcp-server/pull/44))
+- The license names StartupBros LLC (House of Vibe, houseofvibe.ai) as the copyright holder. ([#44](https://github.com/StartupBros-com/renpho-mcp-server/pull/44))
+- The README ends with a House of Vibe footer. ([#33](https://github.com/StartupBros-com/renpho-mcp-server/pull/33))
 - Package metadata, MCP initialization, and health-check output report version 1.3.0.
 
 ### Development and CI
