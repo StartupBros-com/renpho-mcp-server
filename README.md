@@ -39,6 +39,19 @@ RENPHO_EMAIL=your-email@example.com
 RENPHO_PASSWORD=your-password
 ```
 
+### Optional friend mode
+
+Renpho can sign the phone out when another client logs in to the same account. To keep the phone signed in:
+
+1. Create a separate Renpho Health account for the server with an email address and password. Google sign-in alone does not provide a password for API login.
+2. Add the two accounts as friends in the app and accept the invitation. Keep using the original account on the phone.
+3. Set `RENPHO_EMAIL` and `RENPHO_PASSWORD` to the **separate account's** credentials. Set `RENPHO_FRIEND_ID=auto` and restart the server. If you configure environment variables in the MCP client, pass all three there.
+4. Call `list_friends` to see the linked names and IDs. For a fixed selection, set `RENPHO_FRIEND_ID` to the exact decimal ID of the desired friend as a string and restart. `auto` (any letter case) works only with exactly one friend. An unset or blank variable keeps the original account mode and tool list.
+
+Call `get_friend_daily_measurements` with, for example, `{"days":90,"metrics":["weight","bodyfat"]}`. The default is 30 calendar days including today (range 1 to 365). Omit `metrics` for all eight: `weight`, `bodyfat`, `water`, `muscle`, `bone`, `visfat`, `bmr`, `bmi`. Each metric pages back independently. Results are ordered oldest first by the day Renpho reports, using the server's current signed UTC offset (UTC in fractional-hour zones).
+
+The friend API exposes one value per metric per day: that metric's last reading of the day, with composition only when measured. Metrics are read separately, so one row can combine weigh-ins, for example weight from an evening weigh-in on a weight-only scale and body fat from a morning one. Missing fields are omitted. Earlier readings that day, MorphoScan segmental data, impedance and girth are unavailable. Measurement, weight trend, composition, scale-user and sync diagnostics tools direct you to the daily tool in this mode, because device discovery is skipped. `get_current_user` still describes the separate account.
+
 ### Claude Code
 
 Add the server to `~/.claude.json` for user-wide configuration, or `.mcp.json` in your client project's root for project-scoped configuration—not `settings.json`. See [Claude Code's MCP documentation](https://code.claude.com/docs/en/mcp).
