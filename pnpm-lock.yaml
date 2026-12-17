@@ -31,7 +31,7 @@ importers:
         specifier: ^26.6.12
         version: 26.6.12
       eslint:
-        specifier: ^10.16.0
+        specifier: ^10.17.0
         version: 10.17.0
       globals:
         specifier: ^17.15.0
