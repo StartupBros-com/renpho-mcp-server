@@ -58,7 +58,16 @@ if (config.friendId) {
   server.tool(
     "list_friends",
     "List linked friends and exact user IDs for RENPHO_FRIEND_ID.",
-    async () => textResult(JSON.stringify(await renphoApi.listFriends())),
+    async () => {
+      try {
+        return textResult(JSON.stringify(await renphoApi.listFriends()));
+      } catch (error) {
+        logger.error("Failed to list friends", {
+          error: (error as Error).message,
+        });
+        throw error;
+      }
+    },
   );
 
   server.tool(
@@ -73,12 +82,22 @@ if (config.friendId) {
         .optional(),
     },
     async ({ days, metrics }) => {
-      const result = await renphoApi.getFriendDailyMeasurements(days, metrics);
-      return textResult(
-        "Daily resolution only (last weigh-in each day). Composition only when measured. " +
-          "No segmental, impedance or girth data.\n" +
-          JSON.stringify(result),
-      );
+      try {
+        const result = await renphoApi.getFriendDailyMeasurements(
+          days,
+          metrics,
+        );
+        return textResult(
+          "Daily resolution only: each metric's last reading that day, so one row can combine weigh-ins. " +
+            "Composition only when measured. No segmental, impedance or girth data.\n" +
+            JSON.stringify(result),
+        );
+      } catch (error) {
+        logger.error("Failed to get friend daily measurements", {
+          error: (error as Error).message,
+        });
+        throw error;
+      }
     },
   );
 }
@@ -110,6 +129,7 @@ server.tool(
   "get_scale_users",
   "Get linked Renpho scale-user IDs and table mappings discovered from the account",
   async () => {
+    if (config.friendId) return friendModeHint();
     try {
       const scaleUsers = await renphoApi.getScaleUsers();
       return {
@@ -298,7 +318,11 @@ server.tool(
       ),
   },
   async ({ days }: { days: number }) => {
-    if (config.friendId) return friendModeHint();
+    if (config.friendId) {
+      return textResult(
+        "Sync diagnostics are not available in friend mode. Use get_friend_daily_measurements for the friend's daily data.",
+      );
+    }
     try {
       const diagnostics = await renphoApi.getSyncDiagnostics(days);
       return {

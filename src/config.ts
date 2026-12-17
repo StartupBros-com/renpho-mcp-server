@@ -13,7 +13,7 @@ export function loadConfig(): RenphoConfig {
     throw new Error('RENPHO_EMAIL and RENPHO_PASSWORD environment variables are required');
   }
 
-  const friendId = process.env.RENPHO_FRIEND_ID?.trim();
+  const friendId = process.env.RENPHO_FRIEND_ID?.trim().toLowerCase();
   if (friendId && friendId !== 'auto' && !/^[1-9]\d*$/.test(friendId)) {
     throw new Error('RENPHO_FRIEND_ID must be a decimal user ID or auto');
   }

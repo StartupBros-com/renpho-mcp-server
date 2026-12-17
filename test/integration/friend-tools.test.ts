@@ -7,8 +7,9 @@ import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 
-for (const enabled of [false, true]) {
-  test(`MCP friend tools and daily-only guidance, enabled=${enabled}`, async (t) => {
+for (const friendId of [undefined, "  ", "AUTO"]) {
+  const enabled = friendId === "AUTO";
+  test(`MCP friend tools and daily-only guidance, RENPHO_FRIEND_ID=${JSON.stringify(friendId)}`, async (t) => {
     const cwd = mkdtempSync(join(tmpdir(), "renpho-friend-"));
     const client = new Client({ name: "test", version: "1" });
     t.after(async () => {
@@ -19,7 +20,7 @@ for (const enabled of [false, true]) {
       RENPHO_EMAIL: "test@example.invalid",
       RENPHO_PASSWORD: "fixture-password",
     };
-    if (enabled) env.RENPHO_FRIEND_ID = "auto";
+    if (friendId !== undefined) env.RENPHO_FRIEND_ID = friendId;
     const blockNetwork =
       "globalThis.fetch = () => { throw Error('Unexpected request') }";
     const transport = new StdioClientTransport({
@@ -38,9 +39,23 @@ for (const enabled of [false, true]) {
     const names = (await client.listTools()).tools.map((tool) => tool.name);
     assert.equal(names.includes("list_friends"), enabled);
     assert.equal(names.includes("get_friend_daily_measurements"), enabled);
-    if (!enabled) return;
+    if (!enabled) {
+      // Account mode still runs the normal path: with the network blocked it
+      // fails at login instead of returning the friend-mode pointer.
+      const result = await client.callTool({
+        name: "get_latest_measurement",
+        arguments: {},
+      });
+      assert.equal(result.isError, true);
+      assert.doesNotMatch(
+        JSON.stringify(result.content),
+        /get_friend_daily_measurements|friend mode/i,
+      );
+      return;
+    }
     for (const name of [
       "get_latest_measurement",
+      "get_scale_users",
       "get_measurements",
       "get_body_composition",
       "get_weight_trend",

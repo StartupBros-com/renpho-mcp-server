@@ -591,6 +591,49 @@ for (const offset of [0, 2, -7, 5.5]) {
   });
 }
 
+// The day window must come from the signed local offset, not UTC. Each case
+// puts UTC and local time on different calendar days, so dropping the shift
+// keeps a day that should be excluded or drops one that should be kept.
+for (const [offset, now, served, expected] of [
+  [
+    10,
+    "2026-03-05T20:00:00Z",
+    ["2026-03-06", "2026-03-05", "2026-03-04"],
+    ["2026-03-05", "2026-03-06"],
+  ],
+  [
+    -7,
+    "2026-03-05T03:00:00Z",
+    ["2026-03-05", "2026-03-04", "2026-03-03", "2026-03-02"],
+    ["2026-03-03", "2026-03-04"],
+  ],
+] as const) {
+  test(`the friend day window follows offset ${offset} across UTC midnight`, async (t) => {
+    t.mock.method(Date, "now", () => Date.parse(now));
+    t.mock.method(Date.prototype, "getTimezoneOffset", () => -offset * 60);
+    const list = served.map((groupDay, i) => ({
+      groupDay,
+      timeStamp: Date.parse(groupDay + "T12:00:00Z") / 1000,
+      value: 70 + i,
+    }));
+    const { service } = fixture(
+      t,
+      {
+        [FRIENDS]: oneFriend,
+        [TREND]: () => encrypted(JSON.stringify({ list })),
+      },
+      "auto",
+    );
+    const { records } = await service.getFriendDailyMeasurements(2, [
+      "weight",
+    ]);
+    assert.deepEqual(
+      records.map(({ day }) => day),
+      expected,
+    );
+  });
+}
+
 test("a repeated friend page fails instead of looping or returning partial history", async (t) => {
   t.mock.method(Date, "now", () => Date.parse("2026-03-05T12:00:00Z"));
   const { service, calls } = fixture(
