@@ -226,6 +226,7 @@ export class RenphoApiService {
   private readonly friendId?: string;
   private sessionCache: CachedSession | null = null;
   private measurementCache: LRUCache<string, RenphoMeasurement[]>;
+  private friendsCache: { friends: RenphoFriend[]; at: number } | null = null;
 
   constructor(email: string, password: string, friendId?: string) {
     this.friendId = friendId;
@@ -277,6 +278,7 @@ export class RenphoApiService {
 
   invalidateCaches(): void {
     this.sessionCache = null;
+    this.friendsCache = null;
     this.measurementCache.clear();
   }
 
@@ -510,7 +512,18 @@ export class RenphoApiService {
     return session;
   }
 
+  // Cached like measurements (5 minutes); refresh_data clears it so a newly
+  // accepted friend shows up at once.
   async listFriends(): Promise<RenphoFriend[]> {
+    if (this.friendsCache && Date.now() - this.friendsCache.at < 5 * 60 * 1000) {
+      return this.friendsCache.friends;
+    }
+    const friends = await this.fetchFriends();
+    this.friendsCache = { friends, at: Date.now() };
+    return friends;
+  }
+
+  private async fetchFriends(): Promise<RenphoFriend[]> {
     const session = await this.authenticate();
     const friends = new Map<string, RenphoFriend>();
     const pageSize = 50;

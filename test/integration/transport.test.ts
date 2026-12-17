@@ -473,6 +473,29 @@ test("friend discovery preserves numeric IDs, projects only safe fields and skip
   });
 });
 
+test("the friends list is cached for five minutes and cleared by invalidateCaches", async (t) => {
+  let now = Date.parse("2026-03-05T12:00:00Z");
+  t.mock.method(Date, "now", () => now);
+  const { service, calls } = fixture(
+    t,
+    {
+      [FRIENDS]: oneFriend,
+      [TREND]: () => encrypted('{"list":[]}'),
+    },
+    "auto",
+  );
+  const friendCalls = () => calls.filter((c) => c.path === FRIENDS).length;
+  await service.listFriends();
+  await service.getFriendDailyMeasurements(1, ["weight"]);
+  assert.equal(friendCalls(), 1);
+  now += 5 * 60 * 1000;
+  await service.listFriends();
+  assert.equal(friendCalls(), 2);
+  service.invalidateCaches();
+  await service.listFriends();
+  assert.equal(friendCalls(), 3);
+});
+
 test("friend selection checks the complete list and handles a numeric ID on page two", async (t) => {
   const { service, calls } = fixture(
     t,
