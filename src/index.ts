@@ -41,7 +41,7 @@ const renphoApi = new RenphoApiService(
 
 const server = new McpServer({
   name: "renpho-mcp-server",
-  version: "1.2.1",
+  version: "1.3.0",
 });
 
 function textResult(text: string) {
@@ -377,7 +377,7 @@ server.tool(
         content: [
           {
             type: "text" as const,
-            text: `Renpho MCP Server Health Check\n\nStatus: Healthy\nTimestamp: ${new Date().toISOString()}\nAPI Connection: OK\nUser: ${user.email}\nVersion: 1.2.1`,
+            text: `Renpho MCP Server Health Check\n\nStatus: Healthy\nTimestamp: ${new Date().toISOString()}\nAPI Connection: OK\nUser: ${user.email}\nVersion: 1.3.0`,
           },
         ],
       };
