@@ -5,6 +5,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 import { RenphoApiService } from "./services/renpho-api.js";
+import { FRIEND_METRICS } from "./services/friend.js";
 import { loadConfig } from "./config.js";
 import {
   formatUser,
@@ -32,12 +33,74 @@ const logger = createLogger({
   ],
 });
 
-const renphoApi = new RenphoApiService(config.email, config.password);
+const renphoApi = new RenphoApiService(
+  config.email,
+  config.password,
+  config.friendId,
+);
 
 const server = new McpServer({
   name: "renpho-mcp-server",
-  version: "1.2.1",
+  version: "1.3.0",
 });
+
+function textResult(text: string) {
+  return { content: [{ type: "text" as const, text }] };
+}
+
+function friendModeHint() {
+  return textResult(
+    "Friend mode provides daily data only. Use get_friend_daily_measurements instead.",
+  );
+}
+
+if (config.friendId) {
+  server.tool(
+    "list_friends",
+    "List linked friends and exact user IDs for RENPHO_FRIEND_ID.",
+    async () => {
+      try {
+        return textResult(JSON.stringify(await renphoApi.listFriends()));
+      } catch (error) {
+        logger.error("Failed to list friends", {
+          error: (error as Error).message,
+        });
+        throw error;
+      }
+    },
+  );
+
+  server.tool(
+    "get_friend_daily_measurements",
+    "Read daily values for the configured friend, oldest first. Missing metrics are omitted.",
+    {
+      days: z.number().int().min(1).max(365).default(30),
+      metrics: z
+        .array(z.enum(FRIEND_METRICS))
+        .min(1)
+        .max(FRIEND_METRICS.length)
+        .optional(),
+    },
+    async ({ days, metrics }) => {
+      try {
+        const result = await renphoApi.getFriendDailyMeasurements(
+          days,
+          metrics,
+        );
+        return textResult(
+          "Daily resolution only: each metric's last reading that day, so one row can combine weigh-ins. " +
+            "Composition only when measured. No segmental, impedance or girth data.\n" +
+            JSON.stringify(result),
+        );
+      } catch (error) {
+        logger.error("Failed to get friend daily measurements", {
+          error: (error as Error).message,
+        });
+        throw error;
+      }
+    },
+  );
+}
 
 server.tool(
   "get_current_user",
@@ -66,6 +129,7 @@ server.tool(
   "get_scale_users",
   "Get linked Renpho scale-user IDs and table mappings discovered from the account",
   async () => {
+    if (config.friendId) return friendModeHint();
     try {
       const scaleUsers = await renphoApi.getScaleUsers();
       return {
@@ -89,6 +153,7 @@ server.tool(
   "get_latest_measurement",
   "Get the most recent body composition measurement from Renpho scale",
   async () => {
+    if (config.friendId) return friendModeHint();
     try {
       const measurement = await renphoApi.getLatestMeasurement();
       if (!measurement) {
@@ -122,6 +187,7 @@ server.tool(
   "get_body_composition",
   "Get detailed body composition analysis with health classifications",
   async () => {
+    if (config.friendId) return friendModeHint();
     try {
       const composition = await renphoApi.getBodyComposition();
       if (!composition) {
@@ -162,6 +228,7 @@ server.tool(
       .describe("Number of days to analyze (default: 30)"),
   },
   async ({ days }: { days: number }) => {
+    if (config.friendId) return friendModeHint();
     try {
       const trend = await renphoApi.getWeightTrend(days);
       if (!trend) {
@@ -209,6 +276,7 @@ server.tool(
       .describe("Maximum number of measurements (default: 100)"),
   },
   async ({ days, limit }: { days: number; limit: number }) => {
+    if (config.friendId) return friendModeHint();
     try {
       const startTimestamp = Math.floor(
         (Date.now() - days * 24 * 60 * 60 * 1000) / 1000,
@@ -250,6 +318,11 @@ server.tool(
       ),
   },
   async ({ days }: { days: number }) => {
+    if (config.friendId) {
+      return textResult(
+        "Sync diagnostics are not available in friend mode. Use get_friend_daily_measurements for the friend's daily data.",
+      );
+    }
     try {
       const diagnostics = await renphoApi.getSyncDiagnostics(days);
       return {
@@ -304,7 +377,7 @@ server.tool(
         content: [
           {
             type: "text" as const,
-            text: `Renpho MCP Server Health Check\n\nStatus: Healthy\nTimestamp: ${new Date().toISOString()}\nAPI Connection: OK\nUser: ${user.email}\nVersion: 1.2.1`,
+            text: `Renpho MCP Server Health Check\n\nStatus: Healthy\nTimestamp: ${new Date().toISOString()}\nAPI Connection: OK\nUser: ${user.email}\nVersion: 1.3.0`,
           },
         ],
       };
