@@ -2,6 +2,24 @@
 
 This changelog starts with 1.2.1, the first tagged source release. Earlier development used package version 1.2.0 without a GitHub release. The 1.2.1 entry describes changes since the pre-release source at [bede378](https://github.com/StartupBros-com/renpho-mcp-server/commit/bede378f50f4879f8c047637c4116204ca942716), not every feature already present in that source.
 
+## 1.3.1 — 2026-12-21
+
+### Fixed
+
+- `get_measurements` shows the year in each date. A history that crosses New Year used to show only `Dec 31` and `Jan 1`. ([#42](https://github.com/StartupBros-com/renpho-mcp-server/pull/42))
+- `get_weight_trend` skips readings with a zero, negative or non-finite weight, and no longer counts them. One zero weight at the start of the period used to produce a change of `Infinity%`. ([#48](https://github.com/StartupBros-com/renpho-mcp-server/pull/48))
+- `get_measurements` says when it stopped at `limit`. It returns the newest readings first, so a period with more than 100 readings used to lose the older ones without a word.
+
+### Changed
+
+- `get_weight_trend`, `get_measurements` and `get_sync_diagnostics` have descriptions, so an assistant can tell what they do before calling them.
+- `@modelcontextprotocol/sdk` moves from 1.32.2 to 1.32.3. ([#60](https://github.com/StartupBros-com/renpho-mcp-server/pull/60))
+
+### Compatibility and verification limits
+
+- This is a source release, as before: install dependencies and build locally. Configuration, tool names and arguments are unchanged.
+- The automated tests use mocked Renpho responses. Live login and device compatibility were not checked for this release.
+
 ## 1.3.0 — 2026-12-17
 
 ### Added
