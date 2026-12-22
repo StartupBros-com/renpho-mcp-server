@@ -1,3 +1,11 @@
+import {
+  type DailyRow,
+  FRIEND_METRICS,
+  parseFriends,
+  parseTrend,
+  type FriendMetric,
+  type RenphoFriend,
+} from "./friend.js";
 import crypto from "crypto";
 import { LRUCache } from "lru-cache";
 import {
@@ -215,10 +223,13 @@ interface FamilyMemberResponse {
 export class RenphoApiService {
   private email: string;
   private password: string;
+  private readonly friendId?: string;
   private sessionCache: CachedSession | null = null;
   private measurementCache: LRUCache<string, RenphoMeasurement[]>;
+  private friendsCache: { friends: RenphoFriend[]; at: number } | null = null;
 
-  constructor(email: string, password: string) {
+  constructor(email: string, password: string, friendId?: string) {
+    this.friendId = friendId;
     this.email = email;
     this.password = password;
     this.measurementCache = new LRUCache<string, RenphoMeasurement[]>({
@@ -267,6 +278,7 @@ export class RenphoApiService {
 
   invalidateCaches(): void {
     this.sessionCache = null;
+    this.friendsCache = null;
     this.measurementCache.clear();
   }
 
@@ -323,6 +335,7 @@ export class RenphoApiService {
     session: CachedSession,
     requestBody: Record<string, unknown> | null,
     emptyBody: boolean = false,
+    extraHeaders?: Record<string, string>,
   ): Promise<string> {
     const response = await this.fetchApiResponse(path, {
       method: "POST",
@@ -332,6 +345,7 @@ export class RenphoApiService {
         userId: session.userId,
         appVersion: "7.0.0",
         platform: "android",
+        ...extraHeaders,
       },
       body: JSON.stringify({
         encryptData: emptyBody
@@ -364,12 +378,14 @@ export class RenphoApiService {
     session: CachedSession,
     requestBody: Record<string, unknown> | null,
     emptyBody: boolean = false,
+    extraHeaders?: Record<string, string>,
   ): Promise<T> {
     const rawResponse = await this.postEncryptedRaw(
       path,
       session,
       requestBody,
       emptyBody,
+      extraHeaders,
     );
     return this.parseDecryptedResponse<T>(rawResponse, path);
   }
@@ -456,6 +472,11 @@ export class RenphoApiService {
       expires_at: Date.now() + 50 * 60 * 1000,
     };
 
+    if (this.friendId) {
+      this.sessionCache = temporarySession;
+      return temporarySession;
+    }
+
     const rawDeviceData = await this.postEncryptedRaw(
       "renpho-aggregation/device/count",
       temporarySession,
@@ -489,6 +510,129 @@ export class RenphoApiService {
 
     this.sessionCache = session;
     return session;
+  }
+
+  // Cached like measurements (5 minutes); refresh_data clears it so a newly
+  // accepted friend shows up at once.
+  async listFriends(): Promise<RenphoFriend[]> {
+    if (this.friendsCache && Date.now() - this.friendsCache.at < 5 * 60 * 1000) {
+      return this.friendsCache.friends;
+    }
+    const friends = await this.fetchFriends();
+    this.friendsCache = { friends, at: Date.now() };
+    return friends;
+  }
+
+  private async fetchFriends(): Promise<RenphoFriend[]> {
+    const session = await this.authenticate();
+    const friends = new Map<string, RenphoFriend>();
+    const pageSize = 50;
+    for (let pageNum = 1; pageNum <= 20; pageNum++) {
+      const data = await this.postEncrypted(
+        "RenphoHealth/app/friend/friendsList",
+        session,
+        { userId: session.userId, pageNum, pageSize },
+      );
+      const page = parseFriends(data);
+      const previousSize = friends.size;
+      for (const friend of page) friends.set(friend.userId, friend);
+      if (page.length < pageSize) return [...friends.values()];
+      if (previousSize === friends.size) break;
+    }
+    throw new Error("Unable to retrieve the complete friends list");
+  }
+
+  async getFriendDailyMeasurements(
+    days: number,
+    metrics: readonly FriendMetric[] = FRIEND_METRICS,
+  ) {
+    if (!this.friendId) throw new Error("Friend mode is disabled");
+    const friends = await this.listFriends();
+    const selected =
+      this.friendId === "auto"
+        ? friends.length === 1
+          ? friends[0]
+          : undefined
+        : friends.find((friend) => friend.userId === this.friendId);
+    if (!selected) {
+      throw new Error(
+        "Use list_friends and set RENPHO_FRIEND_ID to a linked friend's user ID",
+      );
+    }
+
+    const session = await this.authenticate();
+    // Renpho accepts whole-hour offsets. Use UTC for fractional zones.
+    const localHours = -new Date().getTimezoneOffset() / 60;
+    const timeZone = Number.isInteger(localHours) ? localHours : 0;
+    const offset = timeZone >= 0 ? `+${timeZone}` : String(timeZone);
+    const now = Date.now() + timeZone * 3600000;
+    const firstDay = new Date(now - (days - 1) * 86400000)
+      .toISOString()
+      .slice(0, 10);
+    const lastDay = new Date(now).toISOString().slice(0, 10);
+    const rows = new Map<string, DailyRow>();
+    for (const metric of new Set(metrics)) {
+      const latest = new Map<string, number>();
+      const points = this.getFriendDailyTrend(
+        session,
+        selected.userId,
+        metric,
+        timeZone,
+        firstDay,
+      );
+      for await (const { groupDay: day, timeStamp, value } of points) {
+        if (day < firstDay || day > lastDay || value === null || value <= 0)
+          continue;
+        if ((latest.get(day) ?? 0) >= timeStamp) continue;
+        latest.set(day, timeStamp);
+        const row: DailyRow = rows.get(day) ?? { day };
+        row[metric] = value;
+        rows.set(day, row);
+      }
+    }
+    const records = [...rows.values()].sort((a, b) =>
+      a.day.localeCompare(b.day),
+    );
+    return { timeZone: offset, records };
+  }
+
+  // Each metric covers a different number of days. Advance its own cursor
+  // past the oldest timestamp, regardless of the order of returned points.
+  private async *getFriendDailyTrend(
+    session: CachedSession,
+    rhFriendId: string,
+    param: FriendMetric,
+    timeZone: number,
+    firstDay: string,
+  ) {
+    let endTime = 0;
+    for (let page = 0; page < 24; page++) {
+      const data = await this.postEncrypted(
+        "RenphoHealth/app/friend/measure/trendV2",
+        session,
+        {
+          rhFriendId,
+          timeZone,
+          param,
+          sourceDataType: "",
+          timeType: "MONTH",
+          endTime,
+        },
+        false,
+        { timeZone: timeZone >= 0 ? `+${timeZone}` : String(timeZone) },
+      );
+      const points = parseTrend(data);
+      if (!points.length) return;
+      yield* points;
+      if (points.some((point) => point.groupDay <= firstDay)) return;
+      const oldest = Math.min(...points.map((point) => point.timeStamp));
+      if (oldest <= 1) return;
+      if (endTime && oldest > endTime) {
+        throw new Error("Friend trend pagination did not advance");
+      }
+      endTime = oldest - 1;
+    }
+    throw new Error("Friend trend page limit reached");
   }
 
   async getCurrentUser(): Promise<RenphoUser> {

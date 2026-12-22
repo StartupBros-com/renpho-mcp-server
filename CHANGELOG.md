@@ -1,6 +1,39 @@
 # Changelog
 
-This changelog starts with 1.2.1, the first tagged source release. Earlier development used package version 1.2.0 without a GitHub release. The fixes below describe changes since the pre-release source at [bede378](https://github.com/StartupBros-com/renpho-mcp-server/commit/bede378f50f4879f8c047637c4116204ca942716), not every feature already present in that source.
+This changelog starts with 1.2.1, the first tagged source release. Earlier development used package version 1.2.0 without a GitHub release. The 1.2.1 entry describes changes since the pre-release source at [bede378](https://github.com/StartupBros-com/renpho-mcp-server/commit/bede378f50f4879f8c047637c4116204ca942716), not every feature already present in that source.
+
+## 1.3.0 — 2026-12-17
+
+### Added
+
+- Optional friend mode reads a friend's daily measurements through a separate Renpho Health account, so the phone can stay signed in to the main account. Set `RENPHO_FRIEND_ID` to `auto` (exactly one friend) or to the friend's decimal user ID. Two tools appear in this mode: `list_friends`, and `get_friend_daily_measurements`, which returns one value per metric per day for 1 to 365 days across eight metrics. The other measurement, composition, trend, scale-user and sync-diagnostics tools point to the daily tool instead, because device discovery is skipped. The friends list is cached for five minutes, and `refresh_data` clears it. With `RENPHO_FRIEND_ID` unset or blank, the tool list and behaviour are unchanged. Contributed by [@DawidKrynski](https://github.com/DawidKrynski). ([#50](https://github.com/StartupBros-com/renpho-mcp-server/pull/50), closes [#20](https://github.com/StartupBros-com/renpho-mcp-server/issues/20))
+
+### Security
+
+- `@modelcontextprotocol/sdk` moves from 1.26.0 to 1.32.2 (range `^1.15.1` to `^1.32.2`). Renovate opened the 1.32.0 update as a security update; the advisories are listed in [#34](https://github.com/StartupBros-com/renpho-mcp-server/pull/34). ([#34](https://github.com/StartupBros-com/renpho-mcp-server/pull/34), [#28](https://github.com/StartupBros-com/renpho-mcp-server/pull/28))
+- `zod` moves from 3.25.76 to 4.6.7, a major version. Renovate opened the 4.x update as a security update for [GHSA-mrhx-c7xc-m3w5](https://github.com/advisories/GHSA-mrhx-c7xc-m3w5). ([#35](https://github.com/StartupBros-com/renpho-mcp-server/pull/35), [#36](https://github.com/StartupBros-com/renpho-mcp-server/pull/36))
+
+### Changed
+
+- `dotenv` moves from 17.2.3 to 18.0.10, a major version. Loading credentials from a `.env` file still writes nothing to stdout, so the MCP stdio stream stays clean. ([#29](https://github.com/StartupBros-com/renpho-mcp-server/pull/29), [#38](https://github.com/StartupBros-com/renpho-mcp-server/pull/38))
+- The input schemas for `get_measurements`, `get_weight_trend` and `get_sync_diagnostics` no longer declare `"additionalProperties": false`, a side effect of the zod 4 and MCP SDK updates. The server already accepted and ignored unknown arguments in 1.2.1 and still does; wrong types are still rejected. The other schema differences are key order only.
+- `winston`'s range rises to `^3.19.0`; the locked version was already 3.19.0. ([#26](https://github.com/StartupBros-com/renpho-mcp-server/pull/26))
+- The license names StartupBros LLC (House of Vibe, houseofvibe.ai) as the copyright holder. ([#44](https://github.com/StartupBros-com/renpho-mcp-server/pull/44))
+- The README ends with a House of Vibe footer. ([#33](https://github.com/StartupBros-com/renpho-mcp-server/pull/33))
+- Package metadata, MCP initialization, and health-check output report version 1.3.0.
+
+### Development and CI
+
+- ESLint moves from 8 to 10 with a flat config, and the two `@typescript-eslint` packages are replaced by `typescript-eslint` 8. TypeScript, Prettier, tsx and `@types/node` are also updated. ([#39](https://github.com/StartupBros-com/renpho-mcp-server/pull/39), [#53](https://github.com/StartupBros-com/renpho-mcp-server/pull/53); routine development-dependency updates are not listed individually)
+- GitHub Actions runs a frozen install, the test suite, lint and build on every pull request, on Node 24. ([#43](https://github.com/StartupBros-com/renpho-mcp-server/pull/43), [#53](https://github.com/StartupBros-com/renpho-mcp-server/pull/53))
+- pnpm 11 installs without stopping for an interactive build-script approval; pnpm 10 skips the same build. ([#40](https://github.com/StartupBros-com/renpho-mcp-server/pull/40))
+
+### Compatibility and verification limits
+
+- This is a source release: install dependencies and build locally. It is not an npm publication and does not include a prebuilt executable.
+- Node.js 18+ remains the declared runtime. pnpm 11 itself needs Node.js 22.13 or later, so on Node 18 or 20 install with pnpm 10. The locked install, 157 tests, lint, build, and a no-network MCP start-up check (version, tool list with friend mode off and on, clean stdout with a `.env` file) pass on Node 18.20.8 and 20.20.2 with pnpm 10.34.10, and on Node 22.23.5 and 24.22.3 with pnpm 11.28.12.
+- Friend mode's automated tests use mocked Renpho responses. It has not been checked against Renpho's live API by the maintainers; open questions are on [#50](https://github.com/StartupBros-com/renpho-mcp-server/pull/50).
+- The 1.2.1 limits on classic and advanced history scans still apply, and live login and device compatibility were again not independently verified for this release.
 
 ## 1.2.1 — 2026-10-26
 
