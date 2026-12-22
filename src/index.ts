@@ -41,7 +41,7 @@ const renphoApi = new RenphoApiService(
 
 const server = new McpServer({
   name: "renpho-mcp-server",
-  version: "1.3.0",
+  version: "1.3.1",
 });
 
 function textResult(text: string) {
@@ -219,6 +219,7 @@ server.tool(
 
 server.tool(
   "get_weight_trend",
+  "Summarize weight change over the last N days: start, current, lowest, highest and average weight in kg, from at most the newest 500 readings",
   {
     days: z
       .number()
@@ -261,6 +262,7 @@ server.tool(
 
 server.tool(
   "get_measurements",
+  "List weight, body fat, muscle and BMI readings from the last N days, newest first. Returns at most `limit` readings and says when older ones may be missing.",
   {
     days: z
       .number()
@@ -290,7 +292,7 @@ server.tool(
         content: [
           {
             type: "text" as const,
-            text: formatMeasurementList(measurements),
+            text: formatMeasurementList(measurements, limit),
           },
         ],
       };
@@ -307,6 +309,7 @@ server.tool(
 
 server.tool(
   "get_sync_diagnostics",
+  "Find out why a reading taken on the scale does not show up: checks linked scale users and devices for hidden or delayed measurements",
   {
     days: z
       .number()
@@ -377,7 +380,7 @@ server.tool(
         content: [
           {
             type: "text" as const,
-            text: `Renpho MCP Server Health Check\n\nStatus: Healthy\nTimestamp: ${new Date().toISOString()}\nAPI Connection: OK\nUser: ${user.email}\nVersion: 1.3.0`,
+            text: `Renpho MCP Server Health Check\n\nStatus: Healthy\nTimestamp: ${new Date().toISOString()}\nAPI Connection: OK\nUser: ${user.email}\nVersion: 1.3.1`,
           },
         ],
       };

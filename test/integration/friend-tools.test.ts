@@ -36,7 +36,13 @@ for (const friendId of [undefined, "  ", "AUTO"]) {
       ],
     });
     await client.connect(transport);
-    const names = (await client.listTools()).tools.map((tool) => tool.name);
+    const { tools } = await client.listTools();
+    assert.deepEqual(
+      tools.filter((tool) => !tool.description).map((tool) => tool.name),
+      [],
+      "every tool needs a description",
+    );
+    const names = tools.map((tool) => tool.name);
     assert.equal(names.includes("list_friends"), enabled);
     assert.equal(names.includes("get_friend_daily_measurements"), enabled);
     if (!enabled) {

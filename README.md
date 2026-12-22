@@ -21,7 +21,7 @@ A [Model Context Protocol](https://modelcontextprotocol.io) (MCP) server that pr
 
 ## Installation
 
-Releases are distributed as source code on [GitHub](https://github.com/StartupBros-com/renpho-mcp-server/releases), not as an npm package. Install dependencies and build locally. For a pinned release, add `--branch v1.3.0` to the clone command below; omit it to use the latest `main`. See [CHANGELOG.md](CHANGELOG.md) for changes and compatibility limits.
+Releases are distributed as source code on [GitHub](https://github.com/StartupBros-com/renpho-mcp-server/releases), not as an npm package. Install dependencies and build locally. For a pinned release, add `--branch v1.3.1` to the clone command below; omit it to use the latest `main`. See [CHANGELOG.md](CHANGELOG.md) for changes and compatibility limits.
 
 ```bash
 git clone https://github.com/StartupBros-com/renpho-mcp-server.git

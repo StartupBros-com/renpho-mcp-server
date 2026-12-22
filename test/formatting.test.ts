@@ -77,3 +77,19 @@ test("history retains the calendar year without the clock around New Year", () =
   assert.match(formatDate(before), /Dec 31, 2025.*11:30 PM/);
   assert.match(formatDate(after), /Jan 1, 2026.*12:30 AM/);
 });
+
+test("history says when it stopped at the limit, and only then", () => {
+  const measurements: RenphoMeasurement[] = [3, 2, 1].map((day) => ({
+    id: String(day),
+    time_stamp: 1_735_732_800 + day * 86_400,
+    weight: 70,
+  }));
+
+  assert.match(
+    formatMeasurementList(measurements, 3),
+    /newest 3 readings.*older readings.*may be missing/,
+  );
+  assert.match(formatMeasurementList(measurements, 3.5), /older readings/);
+  assert.doesNotMatch(formatMeasurementList(measurements, 4), /older readings/);
+  assert.equal(formatMeasurementList([], 1), "No measurements found.");
+});
