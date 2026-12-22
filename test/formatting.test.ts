@@ -89,6 +89,7 @@ test("history says when it stopped at the limit, and only then", () => {
     formatMeasurementList(measurements, 3),
     /newest 3 readings.*older readings.*may be missing/,
   );
+  assert.match(formatMeasurementList(measurements, 3.5), /older readings/);
   assert.doesNotMatch(formatMeasurementList(measurements, 4), /older readings/);
   assert.equal(formatMeasurementList([], 1), "No measurements found.");
 });

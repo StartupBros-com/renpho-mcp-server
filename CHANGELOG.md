@@ -2,7 +2,7 @@
 
 This changelog starts with 1.2.1, the first tagged source release. Earlier development used package version 1.2.0 without a GitHub release. The 1.2.1 entry describes changes since the pre-release source at [bede378](https://github.com/StartupBros-com/renpho-mcp-server/commit/bede378f50f4879f8c047637c4116204ca942716), not every feature already present in that source.
 
-## 1.3.1 — 2026-12-21
+## 1.3.1 — 2026-12-22
 
 ### Fixed
 

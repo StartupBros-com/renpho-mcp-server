@@ -149,7 +149,7 @@ export function formatMeasurementList(
     text += `| ${date} | ${m.weight?.toFixed(1) || "-"} kg | ${m.bodyfat?.toFixed(1) || "-"}% | ${m.muscle?.toFixed(1) || "-"}% | ${m.bmi?.toFixed(1) || "-"} | ${m.user_id || "-"} | ${m.scale_user_id || "-"} |\n`;
   }
 
-  if (measurements.length >= limit) {
+  if (measurements.length >= Math.floor(limit)) {
     text += `\nOnly the newest ${measurements.length} readings are shown, so older readings in this period may be missing. \`limit\` can go up to 500.\n`;
   }
 
