@@ -15,7 +15,7 @@ importers:
         specifier: ^18.0.10
         version: 18.0.10
       lru-cache:
-        specifier: ^11.6.0
+        specifier: ^11.6.6
         version: 11.6.6
       winston:
         specifier: ^3.19.0
